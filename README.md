@@ -2,6 +2,10 @@
 
 **简体中文** · [English](README.en.md)
 
+[![下载 Windows 版](https://img.shields.io/badge/Windows-下载%20Windows%20版-126956?style=for-the-badge)](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.2/ZheMiao.exe)
+
+**[下载 Windows 版 (.exe)](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.2/ZheMiao.exe)** · [ZIP](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.2/ZheMiao-Windows.zip) · [v5.9.2](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/tag/v5.9.2)
+
 遮喵是一款 Windows 桌面字幕遮挡工具。看英语视频时，如果字幕已经嵌进画面、播放器里关不掉，可以把遮挡条放在字幕上，先听一遍，再揭开核对。它不修改原视频，也不需要安装浏览器插件。
 
 ![遮喵中文界面，含圆角、透明度和语言切换](ui-zh.png)
@@ -49,3 +53,4 @@
 ~~~powershell
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /r:System.Security.dll /target:winexe /win32icon:Zhemiao.ico /out:ZheMiao.exe Zhemiao.cs
 ~~~
+

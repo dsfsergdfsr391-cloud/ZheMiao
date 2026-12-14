@@ -1,5 +1,9 @@
 # ZheMiao · English listening practice for Windows
 
+[![Download for Windows](https://img.shields.io/badge/Windows-Download%20for%20Windows-126956?style=for-the-badge)](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.2/ZheMiao.exe)
+
+**[Download for Windows (.exe)](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.2/ZheMiao.exe)** · [ZIP](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.2/ZheMiao-Windows.zip) · [v5.9.2](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/tag/v5.9.2)
+
 [简体中文](README.md) · **English**
 
 ZheMiao is a Windows desktop overlay that covers subtitles while you practice listening to English. It works even when captions are burned into a video. Listen first, then reveal the words to check what you heard. No video editing or browser extension is required.
@@ -49,3 +53,4 @@ In the source folder, run PowerShell on Windows with .NET Framework 4.x and the 
 ~~~powershell
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /r:System.Security.dll /target:winexe /win32icon:Zhemiao.ico /out:ZheMiao.exe Zhemiao.cs
 ~~~
+
