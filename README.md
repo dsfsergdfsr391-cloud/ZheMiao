@@ -1,10 +1,8 @@
-# 遮喵 ZheMiao · Windows 英语学习辅助工具
+# 遮喵 Vero · Windows 英语学习辅助工具
+
+**[下载 Windows 版 · Vero.exe](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.3/Vero.exe)** · [ZIP](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.3/Vero-Windows.zip) · [v5.9.3](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/tag/v5.9.3)
 
 **简体中文** · [English](README.en.md)
-
-[![下载 Windows 版](https://img.shields.io/badge/Windows-下载%20Windows%20版-126956?style=for-the-badge)](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.2/ZheMiao.exe)
-
-**[下载 Windows 版 (.exe)](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.2/ZheMiao.exe)** · [ZIP](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.2/ZheMiao-Windows.zip) · [v5.9.2](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/tag/v5.9.2)
 
 遮喵是一款 Windows 桌面字幕遮挡工具。看英语视频时，如果字幕已经嵌进画面、播放器里关不掉，可以把遮挡条放在字幕上，先听一遍，再揭开核对。它不修改原视频，也不需要安装浏览器插件。
 
@@ -23,10 +21,10 @@
 
 ## 快速上手
 
-1. 在 Windows 上运行 ZheMiao.exe。若只有源码，请按下方步骤编译。打开浏览器视频或本地播放器，先确定窗口大小。
+1. 在 Windows 上运行 Vero.exe。若只有源码，请按下方步骤编译。打开浏览器视频或本地播放器，先确定窗口大小。
 2. 按住遮挡条中间拖动，拉边缘或四角调整尺寸。鼠标悬停会显示工具栏。
 3. 选择「纯黑」或「渐变」。想完全盖住字幕，请到「···」把透明度和圆角都设为 0。
-4. 点击「锁定」开启鼠标穿透，方便操作下方进度条。要恢复拖动，点「解锁」或右键任务栏通知区域的小猫图标选择解锁。
+4. 点击「锁定」开启鼠标穿透，方便操作下方进度条。要恢复拖动，右键系统托盘 V 图标选择「解锁」。托盘菜单也能恢复默认位置和尺寸。再次打开同一新版程序可唤回并解锁已有窗口。
 5. 在「···」里点 English，或右键托盘图标切换语言。首次启动跟随 Windows 界面语言，非中文环境默认使用英文。
 
 ## 功能与快捷键
@@ -36,7 +34,7 @@
 | 取样 | 暂停视频后点击取样。移动黄色取样框，绿色框预览结果。拖动边角自由缩放，滚轮等比例缩放。取样会拉伸铺满遮挡区。 |
 | R / Enter / Esc | 取样时按 R 对齐原位，Enter 或双击黄框内确认，Esc 或右键取消。原位取样请先找无字幕帧。 |
 | ··· | 圆角 0–80 px，透明度 0–95%。数值越高越透。重置只恢复这两项。 |
-| 隐藏 | 暂时看见字幕。按 Ctrl + Alt + H 或双击托盘小猫恢复。快捷键被占用时可用托盘右键菜单。 |
+| 隐藏 | 暂时看见字幕。按 Ctrl + Alt + H 或双击托盘 V 图标恢复。快捷键被占用时会尝试 Ctrl + Alt + Shift + H，也可用托盘右键菜单。 |
 | 退出 | 关闭程序。位置、尺寸、模式、外观和语言会保存。再次启动时默认解锁。 |
 
 ## 平台、隐私与限制
@@ -51,6 +49,7 @@
 在装有 .NET Framework 4.x 和 64 位 C# 编译器的 Windows 上，从源码目录运行 PowerShell。
 
 ~~~powershell
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /r:System.Security.dll /target:winexe /win32icon:Zhemiao.ico /out:ZheMiao.exe Zhemiao.cs
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /r:System.Security.dll /target:winexe /win32icon:Zhemiao.ico /out:Vero.exe Zhemiao.cs
 ~~~
+
 

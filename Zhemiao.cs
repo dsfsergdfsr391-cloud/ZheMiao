@@ -6,8 +6,8 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 using System.Threading;
-[assembly:System.Reflection.AssemblyTitle("遮喵")]
-[assembly:System.Reflection.AssemblyProduct("遮喵")]
+[assembly:System.Reflection.AssemblyTitle("遮喵 Vero")]
+[assembly:System.Reflection.AssemblyProduct("Vero")][assembly:System.Reflection.AssemblyVersion("5.9.3.0")]
 static class Lang{
  public static bool en=System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName!="zh";
  public static string T(string cn,string english){return en?english:cn;}
@@ -123,6 +123,11 @@ class Cover:Form{ [DllImport("user32.dll")] static extern int GetWindowLong(IntP
  var r=initial;
  if(edges==0)r.Offset(dx,dy);
  else r=Rectangle.FromLTRB((edges&1)!=0?Math.Min(r.Right-20,r.Left+dx):r.Left,(edges&4)!=0?Math.Min(r.Bottom-8,r.Top+dy):r.Top,(edges&2)!=0?Math.Max(r.Left+20,r.Right+dx):r.Right,(edges&8)!=0?Math.Max(r.Top+8,r.Bottom+dy):r.Bottom);
+ var desk=Screen.FromPoint(p).Bounds;
+ if(edges==0&&r.Width<=desk.Width&&r.Height<=desk.Height){
+ r.X=Math.Max(desk.Left,Math.Min(desk.Right-r.Width,r.X));
+ r.Y=Math.Max(desk.Top,Math.Min(desk.Bottom-r.Height,r.Y));}
+ else{var lim=Screen.FromRectangle(initial).Bounds;r=Rectangle.Intersect(lim,r);if(r.Width<20||r.Height<8)return;}
  Bounds=r;}
  protected override void OnMouseUp(MouseEventArgs e){if(e.Button==MouseButtons.Left){drag=false;Capture=false;}}
  protected override void OnMouseCaptureChanged(EventArgs e){if(!Capture)drag=false;base.OnMouseCaptureChanged(e);}
@@ -146,12 +151,7 @@ class App:ApplicationContext{
  using(var p=Cover.Rounded(Width,Height,20))Region=new Region(p);
  KeyPreview=true;KeyDown+=delegate(object o,KeyEventArgs e){if(e.KeyCode==Keys.Escape)Hide();};
  Deactivate+=delegate{Hide();};}
- public void Open(Rectangle anchor){
- var w=Screen.FromRectangle(anchor).WorkingArea;
- int y=anchor.Top-Height-3;
- if(y<w.Top)y=Math.Min(w.Bottom-Height,anchor.Bottom+3);
- Location=new Point(Math.Max(w.Left,Math.Min(w.Right-Width,anchor.Left+4)),Math.Max(w.Top,y));
- Show();Activate();Invalidate();}
+ public void Open(){ Show();Activate();Invalidate();}
  void TextAt(Graphics g,string t,Rectangle r,Color c,bool center){
  TextRenderer.DrawText(g,t,Font,r,c,TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|(center?TextFormatFlags.HorizontalCenter:TextFormatFlags.Left));}
  protected override void OnPaint(PaintEventArgs e){
@@ -296,7 +296,7 @@ class App:ApplicationContext{
  if(mode==0){w.Write(cached.Length);w.Write(cached);}
  }
  if(File.Exists(file))File.Replace(tmp,file,null);else File.Move(tmp,file);
- }catch{if(!warned){warned=true;tray.ShowBalloonTip(3000,Lang.T("遮喵","ZheMiao"),Lang.T("无法保存设置，请检查本地文件夹权限。","Unable to save settings. Check folder permissions."),ToolTipIcon.Warning);}}
+ }catch{if(!warned){warned=true;tray.ShowBalloonTip(3000,Lang.T("遮喵","Vero"),Lang.T("无法保存设置，请检查本地文件夹权限。","Unable to save settings. Check folder permissions."),ToolTipIcon.Warning);}}
  }
  Rectangle Fit(Rectangle r){
  var screen=Screen.FromRectangle(r).Bounds;
@@ -319,22 +319,41 @@ class App:ApplicationContext{
  using(var png=new Bitmap(m))img=new Bitmap(png);
  }
  n=v;}}
- catch{cached=null;n=2;}
+ catch{cached=null;n=2;cover.trans=0;cover.radius=0;}
  ResetArea(r);patch=img;Apply(n);cover.Appearance();
  }
 
  void ResetArea(Rectangle r){
  cover.BackgroundImage=null;if(patch!=null)patch.Dispose();if(blend!=null)blend.Dispose();
  patch=null;blend=Gradient(r.Size);cover.Bounds=r;Apply(2);}
- void Toolbar(){
+ static EventWaitHandle wake;
+ bool alternate;
+ string Shortcut{get{return alternate?"Ctrl + Alt + Shift + H":"Ctrl + Alt + H";}}
+ void Place(bool expanded){
  var r=cover.Bounds;var s=Screen.FromRectangle(r).WorkingArea;
- bar.Location=new Point(Math.Max(s.Left,Math.Min(s.Right-bar.Width,r.Left+(r.Width-bar.Width)/2)),r.Top-bar.Height-4>=s.Top?r.Top-bar.Height-4:r.Bottom+4);
- bar.Show();}
+ int above=r.Top-s.Top,below=s.Bottom-r.Bottom;
+ int need=bar.Height+4+(expanded?panel.Height+3:0);
+ bool up=above>=need||(below<need&&above>=below);
+ int bx=Math.Max(s.Left,Math.Min(s.Right-bar.Width,r.Left+(r.Width-bar.Width)/2));
+ int by=up?r.Top-bar.Height-4:r.Bottom+4;
+ int min=s.Top+(expanded&&up?panel.Height+3:0),max=s.Bottom-bar.Height-(expanded&&!up?panel.Height+3:0);
+ by=Math.Max(min,Math.Min(max,by));
+ bar.Location=new Point(bx,by);
+ if(expanded)panel.Location=new Point(bx+4,up?by-panel.Height-3:by+bar.Height+3);
+ }
+ void Toolbar(){Place(panel.Visible);bar.Show();}
+ void Recover(){
+ if(busy)return;panel.Hide();if(cover.locked)Run(4);
+ cover.Bounds=Fit(cover.Bounds);cover.Show();Toolbar();delay=-75;}
+ void Recenter(){
+ if(busy)return;var s=Screen.FromPoint(Cursor.Position).WorkingArea;
+ cover.Bounds=new Rectangle(s.Left+s.Width/6,s.Bottom-s.Height/5,s.Width*2/3,Math.Max(60,s.Height/9));Recover();}
+
  void Apply(int n){
  mode=n;cover.BackgroundImage=n==0?patch:n==1?blend:null;cover.Invalidate();
  bar.selected=n;bar.PaintBar();Schedule();
  }
- void Toggle(){if(busy||blend==null)return;panel.Hide();bar.Hide();delay=0;if(cover.Visible){cover.Hide();tray.ShowBalloonTip(3500,Lang.T("遮喵 已隐藏","ZheMiao hidden"),registered?Lang.T("双击右下角托盘图标或按 Ctrl + Alt + H 恢复","Double-click the tray icon or press Ctrl + Alt + H to restore."):Lang.T("快捷键不可用，请双击右下角 遮喵 托盘图标恢复","Shortcut unavailable. Double-click the ZheMiao tray icon to restore."),ToolTipIcon.Info);}else{cover.Show();Toolbar();delay=-50;}}
+ void Toggle(){if(busy||blend==null)return;panel.Hide();bar.Hide();delay=0;if(cover.Visible){cover.Hide();tray.ShowBalloonTip(3500,Lang.T("遮喵 已隐藏","Vero hidden"),registered?Lang.T("双击托盘图标或按 ","Double-click the tray icon or press ")+Shortcut:Lang.T("快捷键不可用，请双击右下角 遮喵 托盘图标恢复","Shortcut unavailable. Double-click the Vero tray icon to restore."),ToolTipIcon.Info);}else{cover.Show();Toolbar();delay=-50;}}
  public void Pick(bool same){
 
  if(busy)return;busy=true;panel.Hide();bool visible=cover.Visible;bar.Hide();cover.Hide();delay=0;
@@ -353,28 +372,30 @@ class App:ApplicationContext{
  }catch(Exception ex){MessageBox.Show("操作失败。\n"+ex.Message);}
  finally{busy=false;if(visible){cover.Show();Toolbar();delay=-50;}}
  }
- void Run(int i){if(busy)return;if(i==0)Pick(true);else if(i<3)Apply(i);else if(i==3){Toggle();}else if(i==4){cover.Switch();bar.locked=cover.locked;tray.ContextMenuStrip.Items[4].Text=cover.locked?Lang.T("解锁","Unlock"):bar.names[4];bar.PaintBar();}else if(i==5){if(panel.Visible)panel.Hide();else{if(!cover.Visible)Toggle();Toolbar();panel.Open(bar.Bounds);}}else ExitThread();}
+ void Run(int i){if(busy)return;if(i==0)Pick(true);else if(i<3)Apply(i);else if(i==3){Toggle();}else if(i==4){cover.Switch();bar.locked=cover.locked;if(cover.locked){panel.Hide();bar.Hide();tray.ShowBalloonTip(2500,Lang.T("已锁定","Locked"),Lang.T("右键托盘 V 图标选择解锁","Right-click the tray icon to unlock"),ToolTipIcon.Info);}tray.ContextMenuStrip.Items[4].Text=cover.locked?Lang.T("解锁","Unlock"):bar.names[4];bar.PaintBar();}else if(i==5){if(panel.Visible)panel.Hide();else{if(!cover.Visible)Toggle();Toolbar();Place(true);panel.Open();}}else ExitThread();}
  void Language(bool change){
  string path=Path.Combine(dir,"language.txt");
  try{if(change){Lang.en=!Lang.en;Directory.CreateDirectory(dir);File.WriteAllText(path,Lang.en?"en":"zh");}
  else if(File.Exists(path))Lang.en=File.ReadAllText(path).Trim()=="en";}catch{if(change)MessageBox.Show(Lang.T("无法保存语言设置","Could not save language preference."));}
- bar.Text=Lang.T("遮喵","ZheMiao")+" 5.9.2";
- tray.Text=bar.Text+(registered?" · Ctrl + Alt + H":Lang.T(" · 双击显隐"," · Double-click to toggle"));
+ bar.Text=Lang.T("遮喵","Vero")+" 5.9.3";
+ tray.Text=bar.Text+(registered?" · "+Shortcut:Lang.T(" · 双击显隐"," · Double-click to toggle"));
  var items=tray.ContextMenuStrip.Items;
  for(int i=0;i<7;i++)items[i].Text=i==4&&cover.locked?Lang.T("解锁","Unlock"):bar.names[i];
- items[8].Text=Lang.T("English","简体中文");panel.Invalidate();bar.PaintBar();
+ items[9].Text=Lang.T("恢复默认位置和尺寸","Reset position and size");items[8].Text=Lang.T("English","简体中文");panel.Invalidate();bar.PaintBar();
  }
- public App(){panel=new Panel59(cover,Schedule);
+ public App(){panel=new Panel59(cover,Schedule);panel.VisibleChanged+=delegate{if(!panel.Visible&&bar.Visible&&!bar.IsDisposed)Place(false);};
  bar.FormBorderStyle=FormBorderStyle.None;bar.StartPosition=FormStartPosition.Manual;bar.TopMost=true;bar.ShowInTaskbar=false;bar.BackColor=Color.FromArgb(26,31,36);bar.Size=new Size(470,59);
  var menu=new ContextMenuStrip();
  bar.run=Run;
  for(int i=0;i<7;i++){int k=i;menu.Items.Add(i==3?"显隐":bar.names[i],null,delegate{Run(k);});}
- menu.Items.Add("-");panel.Language=delegate{Language(true);};menu.Items.Add("English",null,delegate{Language(true);});
+ menu.Items.Add("-");panel.Language=delegate{Language(true);};menu.Items.Add("English",null,delegate{Language(true);});menu.Items.Add("Reset",null,delegate{Recenter();});
  menu.Opening+=delegate{menu.Items[3].Text=cover.Visible?Lang.T("隐藏遮挡条","Hide mask"):Lang.T("显示遮挡条","Show mask");};
- bar.toggle=Toggle;registered=RegisterHotKey(bar.Handle,1,0x4003,72);
+ bar.toggle=Toggle;registered=RegisterHotKey(bar.Handle,1,0x4003,72);if(!registered){alternate=true;registered=RegisterHotKey(bar.Handle,1,0x4007,72);}
  tray.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);tray.ContextMenuStrip=menu;Language(false);tray.DoubleClick+=delegate{Toggle();};
  saveTimer.Tick+=delegate{Save();};cover.LocationChanged+=delegate{Schedule();if(bar.Visible)Toolbar();};cover.SizeChanged+=delegate{Schedule();if(bar.Visible)Toolbar();};timer.Interval=50;timer.Tick+=delegate{
+ if(loaded&&!busy&&wake!=null&&wake.WaitOne(0))Recover();
  if(panel.Visible||busy||cover.drag||!cover.Visible)return;
+ if(cover.locked){if(bar.Visible)bar.Hide();return;}
  Point pt=Cursor.Position;Rectangle r=cover.Bounds;
  if(delay<0){delay++;return;}if(r.Contains(pt)){
  if(!bar.Visible&&++delay>=7){
@@ -385,8 +406,10 @@ class App:ApplicationContext{
  }
  void Start(object sender,EventArgs e){timer.Tick-=Start;var r=Screen.FromPoint(Cursor.Position).WorkingArea;Restore(new Rectangle(r.X+r.Width/6,r.Bottom-r.Height/5,r.Width*2/3,Math.Max(60,r.Height/9)));tray.Visible=true;cover.Show();Toolbar();delay=-80;loaded=true;}
  protected override void ExitThreadCore(){timer.Stop();Save();saveTimer.Dispose();tray.Dispose();if(registered)UnregisterHotKey(bar.Handle,1);panel.Dispose();bar.Dispose();cover.Dispose();if(patch!=null)patch.Dispose();if(blend!=null)blend.Dispose();base.ExitThreadCore();}
- [STAThread]static void Main(string[] args){SetProcessDPIAware();Application.EnableVisualStyles();Application.Run(new App());}
+ [STAThread]static void Main(string[] args){SetProcessDPIAware();Application.EnableVisualStyles();bool first;using(wake=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\Vero.Desktop.Wake",out first)){if(!first){wake.Set();return;}Application.Run(new App());}}
 }
+
+
 
 
 
