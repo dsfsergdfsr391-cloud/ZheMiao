@@ -1,6 +1,6 @@
 # Vero · English listening practice for Windows
 
-**[Download for Windows · Vero.exe](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.3/Vero.exe)** · [ZIP](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.3/Vero-Windows.zip) · [v5.9.3](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/tag/v5.9.3)
+**[Download for Windows · Vero.exe](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.6/Vero.exe)** · [ZIP](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/download/v5.9.6/Vero-Windows.zip) · [v5.9.6](https://github.com/dsfsergdfsr391-cloud/ZheMiao/releases/tag/v5.9.6)
 
 [简体中文](README.md) · **English**
 
@@ -23,7 +23,7 @@ Pick 20–30 seconds of speech. Cover the captions and summarize the main idea a
 
 1. Run Vero.exe on Windows. If you have the source files only, follow the build instructions below. Size your browser or desktop player before positioning the mask.
 2. Drag the middle of the mask to move it. Drag any edge or corner to resize it. Hover over it to reveal the toolbar.
-3. Choose **Black** or **Gradient**. For complete coverage, open **···** and set both Radius and Transparency to zero.
+3. Try **Frost** first. Cover all text and outlines. For a solid black mask, choose **Black** and set Radius and Transparency to zero.
 4. Select **Lock** to pass clicks through to the video controls. Right-click the tray icon and select **Unlock**. The tray menu also resets position and size. Launching the same build again restores and unlocks the existing mask.
 5. Choose **简体中文** in **···** or the tray menu to switch languages. The first launch uses Chinese on a Chinese Windows interface and English otherwise.
 
@@ -31,9 +31,10 @@ Pick 20–30 seconds of speech. Cover the captions and summarize the main idea a
 
 | Control | What it does |
 |---|---|
+| Frost | Two pixel rows just outside the top and bottom edges supply colors for an opaque, borderless soft fill. Blend (0–95%, default 35%) controls how closely it matches those colors. It cannot recover hidden details. |
 | Sample | Pause playback first. Drag the yellow frame to select a source. The green frame previews the result. Drag edges to resize independently or use the wheel to scale. The sample stretches to fill the mask. |
 | R / Enter / Esc | During sampling, R aligns the source with the mask. Choose a caption-free frame first. Press Enter or double-click inside the yellow frame to apply. Esc or right-click cancels. |
-| ··· | Set the corner radius from 0 to 80 px and transparency from 0 to 95%. Higher transparency reveals more of the video. Reset restores these two values. |
+| ··· | Set the corner radius from 0 to 80 px and transparency from 0 to 95%. Black and Sample share transparency. Frost saves Blend separately. Reset restores these two values. |
 | Hide | Reveal subtitles temporarily. Press Ctrl + Alt + H or double-click the V icon in the Windows notification area to restore the mask. If the shortcut is taken, try Ctrl + Alt + Shift + H or use the tray menu. |
 | Exit | Close Vero. Position, size, mode, appearance and language are saved. The mask starts unlocked. |
 
@@ -41,8 +42,8 @@ Pick 20–30 seconds of speech. Cover the captions and summarize the main idea a
 
 - Windows desktop only. Developed and tested on Windows 10. Windows 11, mixed-DPI displays and exclusive fullscreen playback have not been fully tested.
 - The mask stays at fixed screen coordinates. Realign it after scrolling or moving a player. A static sample cannot reconstruct moving backgrounds. Protected video may block capture.
-- Sampling temporarily captures the entire virtual desktop, including other displays, in memory. No images are uploaded. In Sample mode, only the selected patch is saved with the settings, encrypted for the current Windows account. Saving Black or Gradient mode removes the patch from the settings file.
-- Preferences live in %LOCALAPPDATA%\GlassMask. The language is stored in language.txt and other settings in desktop.dat. If the mask moves off-screen, quit the app, rename desktop.dat as a backup and relaunch.
+- Sampling temporarily captures the entire virtual desktop, including other displays, in memory. No images are uploaded. In Sample mode, only the selected patch is saved with the settings, encrypted for the current Windows account. Saving Black or Frost mode removes the patch from the settings file.
+- Preferences live in %LOCALAPPDATA%\GlassMask. The language is stored in language.txt and other settings in desktop.dat. Exit older builds before upgrading. Right-click the tray icon to reset position and size.
 
 ## Build from source
 
@@ -51,5 +52,6 @@ In the source folder, run PowerShell on Windows with .NET Framework 4.x and the 
 ~~~powershell
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /r:System.Security.dll /target:winexe /win32icon:Zhemiao.ico /out:Vero.exe Zhemiao.cs
 ~~~
+
 
 

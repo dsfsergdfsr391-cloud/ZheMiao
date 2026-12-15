@@ -7,7 +7,7 @@ using System.Windows.Forms;
 using System.Runtime.InteropServices;
 using System.Threading;
 [assembly:System.Reflection.AssemblyTitle("遮喵 Vero")]
-[assembly:System.Reflection.AssemblyProduct("Vero")][assembly:System.Reflection.AssemblyVersion("5.9.3.0")]
+[assembly:System.Reflection.AssemblyProduct("Vero")][assembly:System.Reflection.AssemblyVersion("5.9.6.0")]
 static class Lang{
  public static bool en=System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName!="zh";
  public static string T(string cn,string english){return en?english:cn;}
@@ -96,14 +96,56 @@ class Picker:Form{
 }
 class Cover:Form{ [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h,int i);
  [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h,int i,int v);
- public int radius,trans;
+  public int radius,normalAlpha,glassAlpha=35;
+ public bool glass;
+ public int trans{get{return glass?glassAlpha:normalAlpha;}set{if(glass)glassAlpha=value;else normalAlpha=value;}}
+ readonly Color[] tones=new Color[20];
+ public void Material(bool enabled){
+ glass=enabled;Appearance();Invalidate();}
+ public void Frost(){
+ if(!glass||!Visible||drag)return;
+ var screen=Screen.FromRectangle(Bounds).Bounds;
+ int x0=Math.Max(Left,screen.Left),w=Math.Min(Right,screen.Right)-x0;
+ if(w<10)return;
+ try{
+ using(var strip=new Bitmap(w,2)){
+ using(var g=Graphics.FromImage(strip)){
+ for(int j=0;j<2;j++){
+ int y=j==0?Top-2:Bottom+1;
+ if(y<screen.Top||y>=screen.Bottom)y=j==0?Bottom+1:Top-2;
+ if(y<screen.Top||y>=screen.Bottom){Array.Clear(tones,0,20);Invalidate();return;}
+ g.CopyFromScreen(x0,y,0,j,new Size(w,1));}}
+ for(int i=0;i<20;i++){
+ int r=0,g=0,b=0;
+ for(int k=0;k<32;k++){
+ var c=strip.GetPixel(Math.Min(w-1,(i%10*32+k)*w/320),i/10);r+=c.R;g+=c.G;b+=c.B;}
+ var old=tones[i];int weight=old.IsEmpty?0:2;
+ tones[i]=Color.FromArgb((weight*old.R+r/32)/(weight+1),(weight*old.G+g/32)/(weight+1),(weight*old.B+b/32)/(weight+1));
+ }}
+ }catch{Array.Clear(tones,0,20);}
+ Invalidate();}
+ void DrawFrost(Graphics g){
+ using(var tiny=new Bitmap(10,2)){
+ for(int i=0;i<20;i++){
+ var c=tones[i].IsEmpty?Color.FromArgb(72,72,72):tones[i];
+ int gray=(c.R*3+c.G*6+c.B)/10;
+ double f=glassAlpha/100.0;
+ int neutral=(int)((1-f)*58+f*gray*.75);
+ tiny.SetPixel(i%10,i/10,Color.FromArgb(neutral+(int)(f*c.R*.25),neutral+(int)(f*c.G*.25),neutral+(int)(f*c.B*.25)));}
+ using(var attr=new System.Drawing.Imaging.ImageAttributes()){
+ attr.SetWrapMode(WrapMode.TileFlipXY);
+ g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+ g.DrawImage(tiny,ClientRectangle,0,0,10,2,GraphicsUnit.Pixel,attr);}
+ }
+}
+ protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);if(glass)DrawFrost(e.Graphics);}
  public static GraphicsPath Rounded(int w,int h,int rad){
  var p=new GraphicsPath();int d=Math.Min(Math.Min(w,h),rad*2);
  if(d<=0){p.AddRectangle(new Rectangle(0,0,w,h));return p;}
  p.AddArc(0,0,d,d,180,90);p.AddArc(w-d,0,d,d,270,90);p.AddArc(w-d,h-d,d,d,0,90);p.AddArc(0,h-d,d,d,90,90);p.CloseFigure();return p;}
  public void Appearance(){
  if(radius==0)Region=null;else using(var p=Rounded(Width,Height,radius))Region=new Region(p);
- if(IsHandleCreated)SetLayeredWindowAttributes(Handle,0,(byte)Math.Round(255*(100-trans)/100.0),2);}
+ if(IsHandleCreated)SetLayeredWindowAttributes(Handle,0,(byte)Math.Round(255*(100-(glass?0:trans))/100.0),2);}
  protected override void OnSizeChanged(EventArgs e){base.OnSizeChanged(e);Appearance();}
 
  public bool locked,drag;
@@ -136,7 +178,7 @@ class Cover:Form{ [DllImport("user32.dll")] static extern int GetWindowLong(IntP
  protected override bool ShowWithoutActivation{get{return true;}}
  public Cover(){BackgroundImageLayout=ImageLayout.Stretch;FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;ShowInTaskbar=false;TopMost=true;DoubleBuffered=true;BackColor=Color.Black;AutoScaleMode=AutoScaleMode.None;}
  [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h,uint key,byte alpha,uint flags);
- protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);Appearance();}
+ protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);Material(glass);}
 }
 class App:ApplicationContext{
  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
@@ -170,7 +212,7 @@ class App:ApplicationContext{
  using(var pen=new Pen(soft,1.5f)){
  if(i==0){g.DrawArc(pen,23,y-7,20,20,180,90);g.DrawLine(pen,33,y-7,38,y-7);g.DrawLine(pen,23,y+3,23,y+8);}
  else{g.DrawEllipse(pen,23,y-7,14,14);using(var b=new SolidBrush(soft))g.FillPie(b,23,y-7,14,14,90,180);}}
- TextAt(g,i==0?Lang.T("圆角","Radius"):Lang.T("透明度","Transparency"),new Rectangle(48,y-15,105,30),Color.White,false);
+ TextAt(g,i==0?Lang.T("圆角","Radius"):target.glass?Lang.T("背景融合","Blend"):Lang.T("透明度","Transparency"),new Rectangle(48,y-15,105,30),Color.White,false);
  using(var b=new SolidBrush(Color.FromArgb(21,255,255,255)))using(var shape=Cover.Rounded(62,26,8)){
  var state=g.Save();g.TranslateTransform(378,y-13);g.FillPath(b,shape);g.Restore(state);}
  TextAt(g,val+(i==0?" px":"%"),new Rectangle(378,y-13,62,26),Color.White,true);
@@ -178,13 +220,13 @@ class App:ApplicationContext{
  using(var halo=new SolidBrush(Color.FromArgb(held==i?80:28,mint)))g.FillEllipse(halo,x-10,y-10,20,20);
  g.FillEllipse(Brushes.White,x-6,y-6,12,12);
  }}
- void Commit(){target.Appearance();save();Invalidate();}
+ void Commit(){target.Invalidate();target.Appearance();save();Invalidate();}
  void Slide(int x){int v=(int)Math.Round(Math.Max(0,Math.Min(188,x-166))*(held==0?80:95)/188.0);
  if(held==0)target.radius=v;else target.trans=v;Commit();}
  bool Track(MouseEventArgs e){return e.X>=155&&e.X<=365&&(Math.Abs(e.Y-68)<=16||Math.Abs(e.Y-108)<=16);}
  protected override void OnMouseDown(MouseEventArgs e){
  if(e.Button!=MouseButtons.Left)return;
- if(e.Y<43){if(e.X>=242&&e.X<=344){Language();return;}if(e.X>=410)Hide();else if(e.X>=352){target.radius=target.trans=0;Commit();}return;}
+ if(e.Y<43){if(e.X>=242&&e.X<=344){Language();return;}if(e.X>=410)Hide();else if(e.X>=352){target.radius=0;target.trans=target.glass?35:0;Commit();}return;}
  if(Track(e)){held=e.Y<88?0:1;Capture=true;Slide(e.X);}}
  protected override void OnMouseMove(MouseEventArgs e){if(held>=0)Slide(e.X);Cursor=held>=0||Track(e)||e.Y<43&&e.X>=242?Cursors.Hand:Cursors.Default;}
 
@@ -198,7 +240,7 @@ class App:ApplicationContext{
  public Action<int> run;
  public int selected=2;
  public bool locked;
- static readonly string[] zh={"取样","渐变","纯黑","隐藏","锁定","更多","退出"},eng={"Sample","Gradient","Black","Hide","Lock","More","Exit"};
+ static readonly string[] zh={"取样","磨砂","纯黑","隐藏","锁定","更多","退出"},eng={"Sample","Frost","Black","Hide","Lock","More","Exit"};
  public string[] names{get{return Lang.en?eng:zh;}}
  int hot=-1,down=-1;
  [DllImport("user32.dll")]static extern bool UpdateLayeredWindow(IntPtr h,IntPtr d,ref Point p,ref Size s,IntPtr src,ref Point o,int key,ref int blend,int flags);
@@ -273,10 +315,7 @@ class App:ApplicationContext{
  Bitmap patch,blend;int mode,delay;bool busy,registered;
  
 
- static Bitmap Gradient(Size size){
- var b=new Bitmap(size.Width,size.Height);
- using(var g=Graphics.FromImage(b))using(var brush=new LinearGradientBrush(new Rectangle(Point.Empty,size),Color.FromArgb(45,49,53),Color.FromArgb(12,14,16),90f))g.FillRectangle(brush,0,0,size.Width,size.Height);
- return b;}
+ static Bitmap GlassFill(){var b=new Bitmap(2,2);using(var g=Graphics.FromImage(b))g.Clear(Color.FromArgb(58,58,58));return b;}
  string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GlassMask");
  System.Windows.Forms.Timer saveTimer=new System.Windows.Forms.Timer{Interval=550};
  bool loaded,warned;
@@ -292,7 +331,7 @@ class App:ApplicationContext{
  patch.Save(m,System.Drawing.Imaging.ImageFormat.Png);
  cached=ProtectedData.Protect(m.ToArray(),null,DataProtectionScope.CurrentUser);}}
  using(var w=new BinaryWriter(File.Create(tmp))){
- var r=cover.Bounds;w.Write(58);w.Write(r.Left);w.Write(r.Top);w.Write(r.Width);w.Write(r.Height);w.Write(mode);w.Write(cover.radius);w.Write(cover.trans);
+ var r=cover.Bounds;w.Write(59);w.Write(r.Left);w.Write(r.Top);w.Write(r.Width);w.Write(r.Height);w.Write(mode);w.Write(cover.radius);w.Write(cover.normalAlpha);w.Write(cover.glassAlpha);
  if(mode==0){w.Write(cached.Length);w.Write(cached);}
  }
  if(File.Exists(file))File.Replace(tmp,file,null);else File.Move(tmp,file);
@@ -307,9 +346,9 @@ class App:ApplicationContext{
  Rectangle r=fallback;int n=2;Bitmap img=null;
  try{
  using(var b=new BinaryReader(File.OpenRead(Path.Combine(dir,"desktop.dat")))){
- int ver=b.ReadInt32();if(ver!=57&&ver!=58)throw new InvalidDataException();
+ int ver=b.ReadInt32();if(ver!=57&&ver!=58&&ver!=59)throw new InvalidDataException();
  Rectangle saved=new Rectangle(b.ReadInt32(),b.ReadInt32(),b.ReadInt32(),b.ReadInt32());
- int v=b.ReadInt32();if(ver==58){cover.radius=Math.Max(0,Math.Min(80,b.ReadInt32()));cover.trans=Math.Max(0,Math.Min(95,b.ReadInt32()));}
+ int v=b.ReadInt32();if(ver>=58){cover.radius=Math.Max(0,Math.Min(80,b.ReadInt32()));cover.normalAlpha=Math.Max(0,Math.Min(95,b.ReadInt32()));if(ver==59)cover.glassAlpha=Math.Max(0,Math.Min(95,b.ReadInt32()));}
  if(saved.Width<20||saved.Height<8||saved.Width>65536||saved.Height>65536||Math.Abs((long)saved.X)>100000||Math.Abs((long)saved.Y)>100000||v<0||v>2)throw new InvalidDataException();
  r=Fit(saved);
  if(v==0){
@@ -319,13 +358,13 @@ class App:ApplicationContext{
  using(var png=new Bitmap(m))img=new Bitmap(png);
  }
  n=v;}}
- catch{cached=null;n=2;cover.trans=0;cover.radius=0;}
+ catch{cached=null;n=2;cover.normalAlpha=0;cover.glassAlpha=35;cover.radius=0;}
  ResetArea(r);patch=img;Apply(n);cover.Appearance();
  }
 
  void ResetArea(Rectangle r){
  cover.BackgroundImage=null;if(patch!=null)patch.Dispose();if(blend!=null)blend.Dispose();
- patch=null;blend=Gradient(r.Size);cover.Bounds=r;Apply(2);}
+ patch=null;blend=GlassFill();cover.Bounds=r;Apply(2);}
  static EventWaitHandle wake;
  bool alternate;
  string Shortcut{get{return alternate?"Ctrl + Alt + Shift + H":"Ctrl + Alt + H";}}
@@ -350,7 +389,7 @@ class App:ApplicationContext{
  cover.Bounds=new Rectangle(s.Left+s.Width/6,s.Bottom-s.Height/5,s.Width*2/3,Math.Max(60,s.Height/9));Recover();}
 
  void Apply(int n){
- mode=n;cover.BackgroundImage=n==0?patch:n==1?blend:null;cover.Invalidate();
+ mode=n;cover.BackgroundImage=n==0?patch:n==1?blend:null;cover.Material(n==1);panel.Invalidate();
  bar.selected=n;bar.PaintBar();Schedule();
  }
  void Toggle(){if(busy||blend==null)return;panel.Hide();bar.Hide();delay=0;if(cover.Visible){cover.Hide();tray.ShowBalloonTip(3500,Lang.T("遮喵 已隐藏","Vero hidden"),registered?Lang.T("双击托盘图标或按 ","Double-click the tray icon or press ")+Shortcut:Lang.T("快捷键不可用，请双击右下角 遮喵 托盘图标恢复","Shortcut unavailable. Double-click the Vero tray icon to restore."),ToolTipIcon.Info);}else{cover.Show();Toolbar();delay=-50;}}
@@ -377,13 +416,13 @@ class App:ApplicationContext{
  string path=Path.Combine(dir,"language.txt");
  try{if(change){Lang.en=!Lang.en;Directory.CreateDirectory(dir);File.WriteAllText(path,Lang.en?"en":"zh");}
  else if(File.Exists(path))Lang.en=File.ReadAllText(path).Trim()=="en";}catch{if(change)MessageBox.Show(Lang.T("无法保存语言设置","Could not save language preference."));}
- bar.Text=Lang.T("遮喵","Vero")+" 5.9.3";
+ bar.Text=Lang.T("遮喵","Vero")+" 5.9.6";
  tray.Text=bar.Text+(registered?" · "+Shortcut:Lang.T(" · 双击显隐"," · Double-click to toggle"));
  var items=tray.ContextMenuStrip.Items;
  for(int i=0;i<7;i++)items[i].Text=i==4&&cover.locked?Lang.T("解锁","Unlock"):bar.names[i];
  items[9].Text=Lang.T("恢复默认位置和尺寸","Reset position and size");items[8].Text=Lang.T("English","简体中文");panel.Invalidate();bar.PaintBar();
  }
- public App(){panel=new Panel59(cover,Schedule);panel.VisibleChanged+=delegate{if(!panel.Visible&&bar.Visible&&!bar.IsDisposed)Place(false);};
+ int tick; public App(){panel=new Panel59(cover,Schedule);panel.VisibleChanged+=delegate{if(!panel.Visible&&bar.Visible&&!bar.IsDisposed)Place(false);};
  bar.FormBorderStyle=FormBorderStyle.None;bar.StartPosition=FormStartPosition.Manual;bar.TopMost=true;bar.ShowInTaskbar=false;bar.BackColor=Color.FromArgb(26,31,36);bar.Size=new Size(470,59);
  var menu=new ContextMenuStrip();
  bar.run=Run;
@@ -394,6 +433,7 @@ class App:ApplicationContext{
  tray.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);tray.ContextMenuStrip=menu;Language(false);tray.DoubleClick+=delegate{Toggle();};
  saveTimer.Tick+=delegate{Save();};cover.LocationChanged+=delegate{Schedule();if(bar.Visible)Toolbar();};cover.SizeChanged+=delegate{Schedule();if(bar.Visible)Toolbar();};timer.Interval=50;timer.Tick+=delegate{
  if(loaded&&!busy&&wake!=null&&wake.WaitOne(0))Recover();
+ if(!busy&&cover.glass&&++tick%3==0)cover.Frost();
  if(panel.Visible||busy||cover.drag||!cover.Visible)return;
  if(cover.locked){if(bar.Visible)bar.Hide();return;}
  Point pt=Cursor.Position;Rectangle r=cover.Bounds;
@@ -408,6 +448,9 @@ class App:ApplicationContext{
  protected override void ExitThreadCore(){timer.Stop();Save();saveTimer.Dispose();tray.Dispose();if(registered)UnregisterHotKey(bar.Handle,1);panel.Dispose();bar.Dispose();cover.Dispose();if(patch!=null)patch.Dispose();if(blend!=null)blend.Dispose();base.ExitThreadCore();}
  [STAThread]static void Main(string[] args){SetProcessDPIAware();Application.EnableVisualStyles();bool first;using(wake=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\Vero.Desktop.Wake",out first)){if(!first){wake.Set();return;}Application.Run(new App());}}
 }
+
+
+
 
 
 
